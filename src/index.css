@@ -28,3 +28,51 @@ section {
   display: grid;
   place-items: center;
 }
+
+.home {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 80px;
+  padding: 24px;
+}
+.home h1 { font-size: 3rem; margin: 0; }
+.home span { color: #3b82f6; }
+.btn {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+}
+.card-space {
+  width: 260px;
+  height: 360px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #444;
+  border-radius: 16px;
+}
+
+.about { max-width: 600px; padding: 80px 24px; }
+.skills { display: flex; flex-wrap: wrap; gap: 8px; }
+.skills span {
+  padding: 6px 14px;
+  border: 1px solid #444;
+  border-radius: 999px;
+}
+
+.projects { padding: 80px 24px; text-align: center; }
+.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+.card {
+  width: 260px;
+  padding: 24px;
+  border: 1px solid #333;
+  border-radius: 16px;
+  background: #0f172a;
+}
+
+.contact { text-align: center; padding: 24px; }
+.contact p a { color: #3b82f6; }

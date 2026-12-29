@@ -1,17 +1,22 @@
-const sections = ['Home', 'About', 'Projects', 'Contact']
+import Home from './Home'
+import About from './About'
+import Projects from './Projects'
+import Contact from './Contact'
+
+const sections = { Home, About, Projects, Contact }
 
 export default function App() {
   return (
     <>
       <nav>
-        {sections.map((name) => (
+        {Object.keys(sections).map((name) => (
           <a key={name} href={`#${name}`}>{name}</a>
         ))}
       </nav>
 
-      {sections.map((name) => (
+      {Object.entries(sections).map(([name, Section]) => (
         <section key={name} id={name}>
-          <h1>{name}</h1>
+          <Section />
         </section>
       ))}
     </>
