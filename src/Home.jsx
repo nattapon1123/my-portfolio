@@ -1,12 +1,49 @@
+import { useEffect, useState } from 'react'
+import { FaGithub, FaInstagram, FaTiktok } from 'react-icons/fa6'
+import Badge from './Badge'
+
+const words = ['Python Developer', 'Machine Learning', 'Web Developer']
+
+function Typing() {
+  const [index, setIndex] = useState(0)
+  const [text, setText] = useState('')
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    const word = words[index]
+    const full = !deleting && text === word
+    const timer = setTimeout(() => {
+      if (full) setDeleting(true)
+      else if (deleting && text === '') {
+        setDeleting(false)
+        setIndex((index + 1) % words.length)
+      } else setText(word.slice(0, text.length + (deleting ? -1 : 1)))
+    }, full ? 1500 : deleting ? 50 : 100)
+    return () => clearTimeout(timer)
+  }, [text, deleting, index])
+
+  return <h3 className="typing">{text}|</h3>
+}
+
 export default function Home() {
   return (
     <div className="home">
-      <div>
-        <h1>Hi, I'm <span>Frame</span></h1>
-        <p>Python & Machine Learning Developer</p>
-        <a className="btn" href="#Projects">View Projects</a>
+      <Badge />
+      <div className="info">
+        <h1><span>Welcome to</span><br />My Portfolio</h1>
+        <Typing />
+        <p>ผมชอบเปลี่ยนไอเดียให้กลายเป็นสิ่งที่ใช้งานได้จริงด้วยโค้ด สนใจทั้งการพัฒนาเว็บและ Machine Learning ทุกโปรเจกต์คือโอกาสได้ลองของใหม่ แก้ปัญหา และเก่งขึ้นอีกนิด</p>
+        <div className="actions">
+          <a className="btn" href="#Portfolio">View Projects →</a>
+          <a className="btn outline" href="#Contact">Contact Me</a>
+        </div>
+        <div className="social">
+          <small>FIND ME</small>
+          <a href="https://github.com/" aria-label="GitHub"><FaGithub /></a>
+          <a href="https://instagram.com/" aria-label="Instagram"><FaInstagram /></a>
+          <a href="https://tiktok.com/" aria-label="TikTok"><FaTiktok /></a>
+        </div>
       </div>
-      <div className="card-space">3D Card</div>
     </div>
   )
 }

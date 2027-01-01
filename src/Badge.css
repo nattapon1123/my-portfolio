@@ -1,0 +1,944 @@
+.lanyard-widget {
+  position: relative;
+  z-index: 2;
+  flex: 0 1 380px;
+  width: min(380px, 100%);
+  min-width: 0;
+}
+
+.lanyard-stage {
+  --id-card-width: 268px;
+  --id-card-height: 398px;
+  --id-card-depth: 7px;
+  --lanyard-focal: 1050px;
+  --lanyard-origin: 50% 50%;
+  position: relative;
+  width: 100%;
+  height: 550px;
+  isolation: isolate;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lanyard-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lanyard-canvas-back { z-index: 1; }
+.lanyard-canvas-front { z-index: 5; }
+
+.lanyard-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: var(--id-card-width);
+  height: var(--id-card-height);
+  border-radius: 24px;
+  background: radial-gradient(ellipse, #000b 0%, #0006 48%, transparent 74%);
+  filter: blur(26px);
+  opacity: 0.4;
+  pointer-events: none;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.lanyard-card-perspective {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  perspective: var(--lanyard-focal);
+  perspective-origin: var(--lanyard-origin);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.lanyard-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--id-card-width);
+  height: var(--id-card-height);
+  border-radius: 18px;
+  transform-style: preserve-3d;
+  transform-origin: center;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  visibility: hidden;
+  outline: none;
+  will-change: transform;
+}
+
+.lanyard-card.is-dragging { cursor: grabbing; }
+.lanyard-card:focus-visible { outline: 2px solid #d4d4d0; outline-offset: 6px; }
+
+.lanyard-card-edge {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  background: linear-gradient(90deg, #101113, #2b2d31 50%, #0b0c0e);
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+.lanyard-card-edge-left,
+.lanyard-card-edge-right {
+  top: 16px;
+  bottom: 16px;
+  left: calc(50% - var(--id-card-depth) / 2);
+  width: var(--id-card-depth);
+}
+
+.lanyard-card-edge-left {
+  transform: translateX(calc(var(--id-card-width) / -2)) rotateY(-90deg);
+}
+
+.lanyard-card-edge-right {
+  transform: translateX(calc(var(--id-card-width) / 2)) rotateY(90deg);
+}
+
+.lanyard-card-edge-top,
+.lanyard-card-edge-bottom {
+  left: 16px;
+  right: 16px;
+  top: calc(50% - var(--id-card-depth) / 2);
+  height: var(--id-card-depth);
+  background: linear-gradient(180deg, #2b2d31, #101113);
+}
+
+.lanyard-card-edge-top {
+  transform: translateY(calc(var(--id-card-height) / -2)) rotateX(90deg);
+}
+
+.lanyard-card-edge-bottom {
+  transform: translateY(calc(var(--id-card-height) / 2)) rotateX(-90deg);
+}
+
+/* === ตัวเคสบัตรสีดำด้านสไตล์ Industrial === */
+.lanyard-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: linear-gradient(155deg, #27292d, #17181b 42%, #0e0f11);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.2),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.85);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  mask-image: radial-gradient(ellipse 29px 8px at 50% 21px, transparent 96%, #000 100%);
+  -webkit-mask-image: radial-gradient(ellipse 29px 8px at 50% 21px, transparent 96%, #000 100%);
+}
+
+.lanyard-front { transform: translateZ(calc(var(--id-card-depth) / 2)); }
+.lanyard-back { transform: rotateY(180deg) translateZ(calc(var(--id-card-depth) / 2)); }
+
+.lanyard-holder-header {
+  position: relative;
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  margin-bottom: 5px;
+}
+
+.lanyard-holder-header span {
+  width: 60px;
+  height: 17px;
+  border: 1px solid #6b6d72;
+  border-radius: 999px;
+  background: #060708;
+  box-shadow: inset 0 3px 6px #000, 0 1px 2px rgba(255, 255, 255, 0.18);
+}
+
+/* === พื้นแผ่นบัตรด้านหน้า & ด้านหลัง (Industrial Dark Monochrome + เกรนบาง) === */
+.lanyard-front-insert,
+.lanyard-back-insert {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid rgba(229, 229, 224, 0.26);
+  border-radius: 10px;
+  color: #e6e4dc;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06), transparent 58%),
+    linear-gradient(168deg, #1d1e21 0%, #131416 55%, #0d0e10 100%);
+  font-family: 'Barlow Condensed', 'Oswald', 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif;
+}
+
+.lanyard-front-insert *,
+.lanyard-back-insert * {
+  box-sizing: border-box;
+}
+
+/* ลายเกรนพิมพ์บนผิวการ์ด */
+.lanyard-front-insert::before,
+.lanyard-back-insert::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0.11;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+}
+
+/* กรอบมุม Tactical บาง ๆ ด้านใน */
+.lanyard-front-insert::after,
+.lanyard-back-insert::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: 7;
+  pointer-events: none;
+  border: 1px solid rgba(229, 229, 224, 0.14);
+  border-radius: 6px;
+}
+
+/* =========================================================
+   FRONT // ด้านหน้า
+   ========================================================= */
+.lanyard-front-insert {
+  padding: 10px;
+  gap: 6px;
+}
+
+.lanyard-front-upper {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lanyard-front-topbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(229, 229, 224, 0.2);
+}
+
+.lanyard-junior {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 12px 2px 9px;
+  color: #111214;
+  background: #e6e4dc;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+}
+
+.lanyard-institution {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #e6e4dc;
+  line-height: 1.05;
+}
+
+.lanyard-institution-text {
+  display: grid;
+  justify-items: end;
+}
+
+.lanyard-institution b {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.lanyard-institution small {
+  color: #9b9d9f;
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.lanyard-shield-mini {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: #e6e4dc;
+}
+
+.lanyard-role {
+  position: relative;
+  z-index: 2;
+  margin-top: 2px;
+  margin-bottom: 2px;
+  overflow: hidden;
+  color: #ebe9e1;
+  font-family: 'Barlow Condensed', 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 3.1rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.88;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+  transform: scaleY(1.16);
+  transform-origin: center top;
+  padding-bottom: 4px;
+}
+
+.lanyard-front-middle {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+/* ช่องรูปด้านหน้า — เว้นว่างสนิท พร้อมมุม Crop Marks */
+.lanyard-portrait-backdrop {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 10px;
+  border: 1px solid rgba(229, 229, 224, 0.22);
+  border-radius: 3px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.36));
+}
+
+.lanyard-crop-mark {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-color: rgba(230, 228, 220, 0.62);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.lanyard-crop-mark.is-tl { top: 6px; left: 6px; border-width: 1.5px 0 0 1.5px; }
+.lanyard-crop-mark.is-tr { top: 6px; right: 6px; border-width: 1.5px 1.5px 0 0; }
+.lanyard-crop-mark.is-bl { bottom: 26px; left: 6px; border-width: 0 0 1.5px 1.5px; }
+.lanyard-crop-mark.is-br { bottom: 26px; right: 6px; border-width: 0 1.5px 1.5px 0; }
+
+/* เลเยอร์ใส่รูปในอนาคต (วาง <img> ตรงนี้เพื่อซ้อนทับตัวอักษร DEVELOPER ได้) */
+.lanyard-portrait {
+  position: absolute;
+  inset: -12px 26px 10px 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.lanyard-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+/* แถบข้อความแนวตั้งด้านขวา */
+.lanyard-vertical {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0 10px;
+  border-left: 1px solid rgba(229, 229, 224, 0.24);
+  color: #dcdad2;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+/* ป้ายชื่อเอียงทับช่วงล่างช่องรูป */
+.lanyard-nameplate {
+  position: absolute;
+  bottom: 14px;
+  left: 4px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  max-width: calc(100% - 34px);
+  padding: 5px 12px 4px;
+  border: 1.5px solid #0e0f11;
+  border-radius: 2px;
+  color: #111214;
+  background: linear-gradient(175deg, #f0eee6, #d9d6cc);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.62), 2px 2px 0 #090a0b;
+  transform: rotate(-1.8deg);
+}
+
+.lanyard-nameplate b {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lanyard-nameplate small {
+  color: #36383d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.42rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ส่วนล่างด้านหน้า (PORTFOLIO + แถบลายทแยง + กรอบเป้า) */
+.lanyard-front-lower {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  flex: 0 0 62px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(229, 229, 224, 0.28);
+  color: #ebe9e1;
+}
+
+.lanyard-front-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lanyard-front-brand b {
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.lanyard-front-brand small {
+  color: #a9aaa5;
+  font-size: 0.46rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lanyard-front-stripes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lanyard-hatch-bar {
+  height: 10px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    -52deg,
+    rgba(229, 229, 224, 0.72) 0 4px,
+    transparent 4px 8px
+  );
+  opacity: 0.78;
+}
+
+.lanyard-front-stripes small {
+  overflow: hidden;
+  color: #7c7e82;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.39rem;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lanyard-reticle {
+  width: 36px;
+  height: 36px;
+  color: rgba(229, 229, 224, 0.68);
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   BACK // ด้านหลัง
+   ========================================================= */
+.lanyard-back-insert {
+  padding: 9px;
+  gap: 6px;
+}
+
+/* แถบลายทแยงมุมบน */
+.lanyard-back-top-stripes {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex: 0 0 9px;
+  grid-template-columns: 1fr 22px 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.lanyard-back-top-stripes span {
+  height: 100%;
+  background: repeating-linear-gradient(
+    -52deg,
+    rgba(229, 229, 224, 0.72) 0 4px,
+    transparent 4px 8px
+  );
+  opacity: 0.75;
+}
+
+/* แบนเนอร์โล่ + หัวข้อด้านหลัง */
+.lanyard-back-accent {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border-top: 1px solid rgba(229, 229, 224, 0.24);
+  border-bottom: 1px solid rgba(229, 229, 224, 0.28);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.lanyard-shield-main {
+  width: 40px;
+  height: 44px;
+  flex-shrink: 0;
+  color: #e6e4dc;
+}
+
+.lanyard-back-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lanyard-back-title small {
+  color: #c2c1ba;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.lanyard-back-title b {
+  color: #f0eee6;
+  font-size: 1.28rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lanyard-back-accent-tag {
+  margin-left: auto;
+  padding: 2px 5px;
+  border: 1px solid rgba(229, 229, 224, 0.4);
+  color: #e6e4dc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.44rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+/* เลย์เอาต์กลางด้านหลัง 3 คอลัมน์: แถบเฉียงซ้าย | แผ่นข้อมูล | ตัวหนังสือแนวตั้งขวา */
+.lanyard-back-middle {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: 12px minmax(0, 1fr) 20px;
+  gap: 6px;
+}
+
+.lanyard-back-rail-left {
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    -38deg,
+    rgba(229, 229, 224, 0.62) 0 4px,
+    transparent 4px 10px
+  );
+  opacity: 0.72;
+}
+
+.lanyard-back-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid rgba(229, 229, 224, 0.2);
+  border-radius: 4px;
+  background: rgba(10, 11, 13, 0.48);
+}
+
+/* บาร์โค้ดขาวบนพื้นดำ */
+.lanyard-barcode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid rgba(229, 229, 224, 0.16);
+}
+
+.lanyard-barcode svg {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+
+.lanyard-barcode small {
+  color: #e6e4dc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+/* แผงวงจร + ตราโล่ */
+.lanyard-back-techrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(229, 229, 224, 0.14);
+}
+
+.lanyard-circuit {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  color: rgba(229, 229, 224, 0.42);
+}
+
+.lanyard-auth-badge {
+  display: flex;
+  flex: 0 0 58px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  color: #e6e4dc;
+}
+
+.lanyard-auth-badge svg {
+  width: 28px;
+  height: 28px;
+}
+
+.lanyard-auth-badge span {
+  font-size: 0.4rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #c5c4bd;
+}
+
+/* แถวข้อมูลแบบ Monochrome */
+.lanyard-info-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lanyard-info-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.lanyard-info-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: #e6e4dc;
+  opacity: 0.92;
+}
+
+.lanyard-info-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.lanyard-info-text small {
+  color: #8f9196;
+  font-size: 0.42rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lanyard-info-text b {
+  overflow: hidden;
+  color: #ebe9e1;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lanyard-info-row.is-active b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lanyard-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e6e4dc;
+  box-shadow: 0 0 6px rgba(230, 228, 220, 0.75);
+  flex-shrink: 0;
+}
+
+.lanyard-back-rail-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid rgba(229, 229, 224, 0.24);
+  color: #dcdad2;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+/* ส่วนล่างด้านหลัง */
+.lanyard-back-footer-wrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(229, 229, 224, 0.28);
+}
+
+.lanyard-back-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lanyard-back-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.lanyard-back-pill b {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #111214;
+  background: #e6e4dc;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lanyard-back-pill small {
+  padding-left: 4px;
+  color: #9e9f9a;
+  font-size: 0.42rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lanyard-back-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(229, 229, 224, 0.72);
+  flex-shrink: 0;
+}
+
+.lanyard-back-icons svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lanyard-micro-barcode {
+  height: 7px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(229, 229, 224, 0.65) 0 1px,
+    transparent 1px 3px,
+    rgba(229, 229, 224, 0.65) 3px 5px,
+    transparent 5px 6px,
+    rgba(229, 229, 224, 0.65) 6px 7px,
+    transparent 7px 10px
+  );
+  opacity: 0.7;
+}
+
+.lanyard-back-footer {
+  color: #7c7e82;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.39rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* แสงสะท้อนปรับเป็น Monochrome เพื่อให้เข้ากับโทนบัตร */
+.lanyard-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  border-radius: inherit;
+  opacity: 0.16;
+  filter: grayscale(1);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  will-change: background, opacity;
+}
+
+/* === Responsive Breakpoints (คงขนาด widget/stage เดิมเป๊ะ) === */
+@media (max-width: 960px) {
+  .lanyard-widget { flex-basis: 340px; }
+  .lanyard-stage { height: clamp(420px, 62vh, 520px); }
+
+  .lanyard-front-insert { padding: 8px; gap: 4px; }
+  .lanyard-junior { font-size: 0.6rem; padding: 1.5px 9px 1.5px 7px; }
+  .lanyard-institution b { font-size: 0.54rem; }
+  .lanyard-institution small { font-size: 0.42rem; }
+  .lanyard-shield-mini { width: 20px; height: 20px; }
+  .lanyard-role { font-size: 2.55rem; transform: scaleY(1.14); }
+  .lanyard-vertical { flex-basis: 19px; font-size: 0.54rem; }
+  .lanyard-nameplate { padding: 4px 9px 3px; bottom: 12px; max-width: calc(100% - 28px); }
+  .lanyard-nameplate b { font-size: 0.66rem; }
+  .lanyard-nameplate small { font-size: 0.37rem; }
+  .lanyard-front-lower { flex-basis: 50px; padding-top: 5px; gap: 6px; }
+  .lanyard-front-brand b { font-size: 1.24rem; }
+  .lanyard-front-brand small { font-size: 0.39rem; }
+  .lanyard-hatch-bar { height: 8px; }
+  .lanyard-reticle { width: 30px; height: 30px; }
+
+  .lanyard-back-insert { padding: 7px; gap: 4px; }
+  .lanyard-back-top-stripes { flex-basis: 7px; }
+  .lanyard-back-accent { padding: 4px 6px; gap: 6px; }
+  .lanyard-shield-main { width: 32px; height: 35px; }
+  .lanyard-back-title small { font-size: 0.46rem; }
+  .lanyard-back-title b { font-size: 1.04rem; }
+  .lanyard-back-accent-tag { font-size: 0.38rem; }
+  .lanyard-back-middle { grid-template-columns: 10px minmax(0, 1fr) 17px; gap: 5px; }
+  .lanyard-back-panel { padding: 5px 6px; gap: 4px; }
+  .lanyard-barcode svg { height: 28px; }
+  .lanyard-barcode small { font-size: 0.46rem; }
+  .lanyard-circuit { height: 36px; }
+  .lanyard-auth-badge { flex-basis: 48px; }
+  .lanyard-auth-badge svg { width: 22px; height: 22px; }
+  .lanyard-auth-badge span { font-size: 0.35rem; }
+  .lanyard-info-rows { gap: 4px; }
+  .lanyard-info-icon { width: 13px; height: 13px; }
+  .lanyard-info-text small { font-size: 0.36rem; }
+  .lanyard-info-text b { font-size: 0.52rem; }
+  .lanyard-back-rail-right { font-size: 0.46rem; }
+  .lanyard-back-pill b { font-size: 0.56rem; padding: 1.5px 6px; }
+  .lanyard-back-pill small { font-size: 0.36rem; }
+  .lanyard-back-icons svg { width: 13px; height: 13px; }
+  .lanyard-micro-barcode { height: 6px; }
+  .lanyard-back-footer { font-size: 0.34rem; }
+}
+
+@media (max-width: 768px) {
+  .lanyard-widget { flex-basis: auto; }
+}
+
+@media (max-width: 520px) {
+  .lanyard-widget { flex-basis: auto; width: min(300px, 100%); }
+  .lanyard-stage { height: clamp(360px, 62vh, 460px); }
+
+  .lanyard-front-insert { padding: 7px; gap: 3px; }
+  .lanyard-role { font-size: 2.15rem; transform: scaleY(1.12); padding-bottom: 2px; }
+  .lanyard-vertical { flex-basis: 17px; font-size: 0.46rem; }
+  .lanyard-nameplate { padding: 3px 7px 2.5px; bottom: 10px; max-width: calc(100% - 25px); }
+  .lanyard-nameplate b { font-size: 0.58rem; }
+  .lanyard-front-lower { flex-basis: 42px; padding-top: 4px; gap: 5px; }
+  .lanyard-front-brand b { font-size: 1.04rem; }
+  .lanyard-front-brand small { font-size: 0.34rem; }
+  .lanyard-front-stripes small { display: none; }
+  .lanyard-reticle { width: 25px; height: 25px; }
+
+  .lanyard-back-insert { padding: 6px; gap: 3px; }
+  .lanyard-back-top-stripes { flex-basis: 6px; }
+  .lanyard-back-accent { padding: 3px 5px; gap: 5px; }
+  .lanyard-shield-main { width: 27px; height: 30px; }
+  .lanyard-back-title small { font-size: 0.4rem; }
+  .lanyard-back-title b { font-size: 0.88rem; }
+  .lanyard-back-middle { grid-template-columns: 8px minmax(0, 1fr) 15px; gap: 4px; }
+  .lanyard-back-panel { padding: 4px 5px; gap: 3px; }
+  .lanyard-barcode svg { height: 22px; }
+  .lanyard-barcode small { font-size: 0.4rem; }
+  .lanyard-circuit { height: 28px; }
+  .lanyard-auth-badge { flex-basis: 40px; }
+  .lanyard-auth-badge svg { width: 19px; height: 19px; }
+  .lanyard-info-rows { gap: 3px; }
+  .lanyard-info-icon { width: 11px; height: 11px; }
+  .lanyard-info-text b { font-size: 0.46rem; }
+  .lanyard-back-rail-right { font-size: 0.4rem; }
+  .lanyard-back-footer-wrap { padding-top: 4px; gap: 3px; }
+  .lanyard-back-pill b { font-size: 0.48rem; }
+  .lanyard-back-icons svg { width: 11px; height: 11px; }
+  .lanyard-back-footer { display: none; }
+}
