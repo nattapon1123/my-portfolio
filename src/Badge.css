@@ -76,6 +76,10 @@
 }
 
 .lanyard-card.is-dragging { cursor: grabbing; }
+.lanyard-card.is-retracted {
+  pointer-events: none;
+  cursor: default;
+}
 .lanyard-card:focus-visible { outline: 2px solid #d4d4d0; outline-offset: 6px; }
 
 .lanyard-card-edge {

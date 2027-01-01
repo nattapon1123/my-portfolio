@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export default function Navbar({ names }) {
+export default function Navbar({ names, badgeRetracted, onToggleBadge }) {
   const [active, setActive] = useState(names[0])
 
   useEffect(() => {
@@ -33,11 +33,21 @@ export default function Navbar({ names }) {
   }, [])
 
   return (
-    <nav>
-      <span className="pill" style={{ transform: `translateX(${names.indexOf(active) * 100}%)` }} />
-      {names.map((name) => (
-        <a key={name} href={`#${name}`}>{name}</a>
-      ))}
-    </nav>
+    <header className="navbar-shell">
+      <nav aria-label="Main navigation">
+        <span className="pill" style={{ transform: `translateX(${names.indexOf(active) * 100}%)` }} />
+        {names.map((name) => (
+          <a key={name} href={`#${name}`}>{name}</a>
+        ))}
+      </nav>
+      <button
+        type="button"
+        className="badge-toggle-btn"
+        aria-pressed={badgeRetracted}
+        onClick={onToggleBadge}
+      >
+        {badgeRetracted ? 'โชว์บัตร' : 'เก็บบัตร'}
+      </button>
+    </header>
   )
 }

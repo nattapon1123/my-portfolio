@@ -7,6 +7,9 @@ const STRAP_PRINT = { logo: 'F', name: 'Nattapon', repeat: 512 }
 const STRAP_TEXTURE_SCALE = 4
 const AUTO_FLIP_INTERVAL = 20 // รออยู่ด้านหน้ากี่วินาทีก่อนพลิกโชว์ด้านหลัง (เวลาจริง)
 const AUTO_FLIP_HOLD = 1.5 // ระยะเวลารวมตอนหันหลัง (หมุนไป ~0.5 วิ + ค้างให้เห็น ~1.1 วิ)
+const RETRACT_VISIBLE_RATIO = 1 / 3 // สัดส่วนด้านล่างบัตรที่โผล่ให้เห็นตอนเก็บ (1/3)
+const RETRACT_PULL_DURATION = 0.42  // วินาทีตอนดึงบัตรขึ้นสุดด้านบน
+const RETRACT_SETTLE_DURATION = 0.55 // วินาทีตอนหย่อนลงมาหยุดโชว์ 1/3
 
 const vector = {
   add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }),
@@ -116,7 +119,7 @@ function BarcodeDecoration() {
   )
 }
 
-export default function Badge() {
+export default function Badge({ retracted = false }) {
   const stageRef = useRef(null)
   const cardRef = useRef(null)
   const backCanvasRef = useRef(null)
@@ -124,6 +127,7 @@ export default function Badge() {
   const shadowRef = useRef(null)
   const frontGlareRef = useRef(null)
   const backGlareRef = useRef(null)
+  const setRetractedRef = useRef(null)
   useEffect(() => {
     const stage = stageRef.current
     const cardElement = cardRef.current
@@ -218,6 +222,18 @@ export default function Badge() {
       flipAngle: 0,
       flipTarget: 0,
       autoFlip: { timer: 0, peeking: false },
+      retract: {
+        active: false,
+        phase: 'idle', // 'idle' | 'pulling' | 'settling' | 'parked'
+        releasing: false,
+        timer: 0,
+        startX: 0,
+        startY: 0,
+        startZ: 0,
+        startFlip: 0,
+        startYaw: 0,
+        startRot: { x: 0, y: 0, z: 0, w: 1 },
+      },
       nodes: [],
       stretch: 0,
       unwrappedYaw: 0.24,
@@ -254,6 +270,25 @@ export default function Badge() {
       getHoleWorld(),
       quaternion.rotate(getCardRotation(), { x: 0, y: -43, z: 0 }),
     )
+
+    const getParkedY = () => (
+      state.anchor.y + state.cardHeight * RETRACT_VISIBLE_RATIO - state.cardHeight / 2
+    )
+
+    const syncStraightStrap = () => {
+      const clamp = getClampWorld()
+      state.nodes = Array.from({ length: 6 }, (_, index) => {
+        const t = index / 5
+        return {
+          position: {
+            x: state.anchor.x + (clamp.x - state.anchor.x) * t,
+            y: state.anchor.y + (clamp.y - state.anchor.y) * t,
+            z: state.anchor.z + (clamp.z - state.anchor.z) * t,
+          },
+          velocity: { x: 0, y: 0, z: 0 },
+        }
+      })
+    }
 
     const toggleFlip = () => {
       state.flipTarget = state.flipTarget < Math.PI / 2 ? Math.PI : 0
@@ -307,15 +342,24 @@ export default function Badge() {
         ? Math.max(150, state.height * 0.26)
         : Math.max(255, state.height * 0.35)) * 0.9
       state.holeOffset = { x: 0, y: -(state.cardHeight / 2 - 21), z: 0 }
-      if (!initialize && state.nodes.length) {
-        const shiftX = state.originX - oldOriginX
-        const shiftY = state.originY - oldOriginY + state.anchor.y - oldAnchorY
-        state.position.x += shiftX
-        state.position.y += shiftY
-        state.nodes.forEach((node) => {
-          node.position.x += shiftX
-          node.position.y += shiftY
-        })
+        if (!initialize && state.nodes.length) {
+        if (state.retract.phase === 'parked') {
+          state.position = { x: state.originX, y: getParkedY(), z: 0 }
+          syncStraightStrap()
+        } else {
+          const shiftX = state.originX - oldOriginX
+          const shiftY = state.originY - oldOriginY + state.anchor.y - oldAnchorY
+          state.position.x += shiftX
+          state.position.y += shiftY
+          if (state.retract.active) {
+            state.retract.startX += shiftX
+            state.retract.startY += shiftY
+          }
+          state.nodes.forEach((node) => {
+            node.position.x += shiftX
+            node.position.y += shiftY
+          })
+        }
       }
 
       stage.style.setProperty('--id-card-width', `${state.cardWidth}px`)
@@ -364,6 +408,7 @@ export default function Badge() {
     }
 
     const pointerDown = (event) => {
+      if (state.retract.active) return
       if (event.pointerType === 'mouse' && event.button !== 0) return
       event.preventDefault()
       const pointer = pointFromPointer(event.clientX, event.clientY, state.position.z)
@@ -431,6 +476,7 @@ export default function Badge() {
     }
 
     const keyDown = (event) => {
+      if (state.retract.active) return
       if (event.key !== 'Enter' && event.key !== ' ') return
       event.preventDefault()
       toggleFlip()
@@ -479,6 +525,9 @@ export default function Badge() {
         const stretch = Math.max(0, distance - state.strapLength)
         state.stretch = stretch / Math.max(1, state.strapLength)
 
+        if (state.retract.releasing && hole.y >= state.anchor.y + state.strapLength * 0.58) {
+          state.retract.releasing = false
+        }
         let force = { x: breeze.x, y: gravity, z: breeze.z }
         if (stretch > 0) {
           const spring = 22
@@ -537,6 +586,9 @@ export default function Badge() {
         state.spin.y += -state.unwrappedYaw * (state.drag.active ? 0.15 : 0.42) * step
 
         state.velocity = vector.add(state.velocity, vector.mul(force, step))
+        if (state.retract.releasing) {
+          state.velocity.y = Math.min(state.velocity.y, 480)
+        }
         state.position = vector.add(state.position, vector.mul(state.velocity, step))
 
         const damping = Math.exp(-step * (state.drag.active ? 3.2 : 1.15))
@@ -1284,6 +1336,76 @@ const strapEndWorld = samples[samples.length - 1]
       if (state.destroyed || !state.visible) return
       const delta = Math.min(0.033, Math.max(0.001, (now - state.lastTime) / 1000))
       state.lastTime = now
+      if (state.retract.active) {
+        if (state.retract.phase === 'pulling') {
+          state.retract.timer += delta
+          const t = Math.min(1, state.retract.timer / RETRACT_PULL_DURATION)
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
+          const pullTopY = state.anchor.y - state.cardHeight * 0.55
+          state.position = {
+            x: state.retract.startX + (state.originX - state.retract.startX) * ease,
+            y: state.retract.startY + (pullTopY - state.retract.startY) * ease,
+            z: state.retract.startZ * (1 - ease),
+          }
+          const s = state.retract.startRot
+          state.rotation = quaternion.normalize({
+            x: s.x * (1 - ease),
+            y: s.y * (1 - ease),
+            z: s.z * (1 - ease),
+            w: s.w + (1 - s.w) * ease,
+          })
+          state.flipAngle = state.retract.startFlip * (1 - ease)
+          state.unwrappedYaw = state.retract.startYaw * (1 - ease)
+          state.previousYaw = state.unwrappedYaw
+          state.stretch = 0
+          syncStraightStrap()
+          renderStrap()
+          renderCard()
+          if (t >= 1) {
+            state.retract.phase = 'settling'
+            state.retract.timer = 0
+            state.retract.startY = pullTopY
+          }
+          state.frame = window.requestAnimationFrame(animate)
+          return
+        }
+
+        if (state.retract.phase === 'settling') {
+          state.retract.timer += delta
+          const t = Math.min(1, state.retract.timer / RETRACT_SETTLE_DURATION)
+          const c1 = 1.1
+          const u = t - 1
+          const ease = 1 + (c1 + 1) * u * u * u + c1 * u * u
+          const parkedY = getParkedY()
+          state.position = {
+            x: state.originX,
+            y: state.retract.startY + (parkedY - state.retract.startY) * ease,
+            z: 0,
+          }
+          state.rotation = { x: 0, y: 0, z: 0, w: 1 }
+          state.flipAngle = 0
+          state.unwrappedYaw = 0
+          state.previousYaw = 0
+          state.stretch = 0
+          syncStraightStrap()
+          renderStrap()
+          renderCard()
+          if (t >= 1) {
+            state.retract.phase = 'parked'
+            state.position = { x: state.originX, y: parkedY, z: 0 }
+            syncStraightStrap()
+            renderStrap()
+            renderCard()
+            state.frame = 0
+            return
+          }
+          state.frame = window.requestAnimationFrame(animate)
+          return
+        }
+
+        state.frame = 0
+        return
+      }
       if (state.drag.active) {
         if (!state.autoFlip.peeking) state.autoFlip.timer = 0
       } else if (state.autoFlip.peeking) {
@@ -1313,9 +1435,82 @@ const strapEndWorld = samples[samples.length - 1]
       state.frame = window.requestAnimationFrame(animate)
     }
 
+    const setRetracted = (next) => {
+      if (state.destroyed || next === state.retract.active) return
+      if (next) {
+        if (state.drag.active) {
+          if (state.drag.pointerId !== null && cardElement.hasPointerCapture(state.drag.pointerId)) {
+            cardElement.releasePointerCapture(state.drag.pointerId)
+          }
+          state.drag.active = false
+          state.drag.pointerId = null
+          cardElement.classList.remove('is-dragging')
+        }
+        const s = state.rotation
+        const sign = s.w < 0 ? -1 : 1
+        state.retract = {
+          active: true,
+          phase: 'pulling',
+          releasing: false,
+          timer: 0,
+          startX: state.position.x,
+          startY: state.position.y,
+          startZ: state.position.z,
+          startFlip: state.flipAngle,
+          startYaw: state.unwrappedYaw,
+          startRot: { x: s.x * sign, y: s.y * sign, z: s.z * sign, w: s.w * sign },
+        }
+        state.flipTarget = 0
+        state.autoFlip.peeking = false
+        state.autoFlip.timer = 0
+        state.velocity = { x: 0, y: 0, z: 0 }
+        state.spin = { x: 0, y: 0, z: 0 }
+        cardElement.setAttribute('aria-pressed', 'false')
+        if (!state.visible) {
+          state.retract.phase = 'parked'
+          state.position = { x: state.originX, y: getParkedY(), z: 0 }
+          state.rotation = { x: 0, y: 0, z: 0, w: 1 }
+          state.flipAngle = 0
+          state.unwrappedYaw = 0
+          state.previousYaw = 0
+          state.stretch = 0
+          syncStraightStrap()
+          renderStrap()
+          renderCard()
+        } else if (!state.frame) {
+          state.lastTime = performance.now()
+          state.frame = window.requestAnimationFrame(animate)
+        }
+      } else {
+        const normal = quaternion.rotate(state.rotation, { x: 0, y: 0, z: 1 })
+        state.previousYaw = Math.atan2(normal.x, normal.z)
+        state.retract.active = false
+        state.retract.phase = 'idle'
+        state.retract.releasing = true
+        state.retract.timer = 0
+        state.flipTarget = 0
+        state.autoFlip.peeking = false
+        state.autoFlip.timer = 0
+        state.velocity = { x: -35, y: 120, z: 0 }
+        state.spin = { x: 0.38, y: -1.1, z: 0.28 }
+        state.stretch = 0
+        syncStraightStrap()
+        if (state.visible && !state.frame) {
+          state.lastTime = performance.now()
+          state.frame = window.requestAnimationFrame(animate)
+        }
+      }
+    }
+    setRetractedRef.current = setRetracted
+
     const startAnimation = () => {
       if (state.visible || state.destroyed) return
       state.visible = true
+      if (state.retract.phase === 'parked') {
+        renderStrap()
+        renderCard()
+        return
+      }
       state.lastTime = performance.now()
       state.frame = window.requestAnimationFrame(animate)
     }
@@ -1324,7 +1519,13 @@ const strapEndWorld = samples[samples.length - 1]
       if (state.frame) window.cancelAnimationFrame(state.frame)
       state.frame = 0
     }
-    const resize = () => sizeStage(false)
+    const resize = () => {
+      sizeStage(false)
+      if (state.retract.phase === 'parked') {
+        renderStrap()
+        renderCard()
+      }
+    }
     sizeStage(true)
     renderStrap()
     renderCard()
@@ -1341,6 +1542,7 @@ const strapEndWorld = samples[samples.length - 1]
 
     return () => {
       state.destroyed = true
+      setRetractedRef.current = null
       stopAnimation()
       observer.disconnect()
       visibilityObserver?.disconnect()
@@ -1353,6 +1555,10 @@ const strapEndWorld = samples[samples.length - 1]
     }
   }, [])
 
+  useEffect(() => {
+    setRetractedRef.current?.(retracted)
+  }, [retracted])
+
   return (
     <div className="lanyard-widget">
       <div className="lanyard-stage" ref={stageRef}>
@@ -1360,11 +1566,12 @@ const strapEndWorld = samples[samples.length - 1]
         <canvas className="lanyard-canvas lanyard-canvas-back" ref={backCanvasRef} aria-hidden="true" />
         <div className="lanyard-card-perspective">
           <div
-            className="lanyard-card"
+            className={`lanyard-card${retracted ? ' is-retracted' : ''}`}
             ref={cardRef}
             role="button"
-            tabIndex={0}
+            tabIndex={retracted ? -1 : 0}
             aria-pressed="false"
+            aria-hidden={retracted || undefined}
             aria-label="บัตรประจำตัว 3 มิติ กดเพื่อพลิกหน้าและหลัง หรือลากเพื่อเหวี่ยง"
           >
             <span className="lanyard-card-edge lanyard-card-edge-left" />
