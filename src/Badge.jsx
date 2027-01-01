@@ -303,9 +303,9 @@ export default function Badge() {
       state.focal = Math.max(760, Math.min(1250, viewportWidth * 0.85))
       state.canvasOffsetY = Math.max(0, Math.round(bounds.top + window.scrollY))
       state.anchor = { x: state.originX, y: -state.canvasOffsetY, z: 0 }
-      state.strapLength = mobile
+      state.strapLength = (mobile
         ? Math.max(150, state.height * 0.26)
-        : Math.max(255, state.height * 0.35)
+        : Math.max(255, state.height * 0.35)) * 0.9
       state.holeOffset = { x: 0, y: -(state.cardHeight / 2 - 21), z: 0 }
       if (!initialize && state.nodes.length) {
         const shiftX = state.originX - oldOriginX

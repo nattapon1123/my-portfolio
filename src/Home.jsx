@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FaGithub, FaInstagram, FaTiktok } from 'react-icons/fa6'
+import { FaGithub, FaInstagram, FaFacebook } from 'react-icons/fa6'
 import Badge from './Badge'
 
 const words = ['Python Developer', 'Machine Learning', 'Web Developer']
@@ -39,9 +39,9 @@ export default function Home() {
         </div>
         <div className="social">
           <small>FIND ME</small>
-          <a href="https://github.com/" aria-label="GitHub"><FaGithub /></a>
-          <a href="https://instagram.com/" aria-label="Instagram"><FaInstagram /></a>
-          <a href="https://tiktok.com/" aria-label="TikTok"><FaTiktok /></a>
+          <a href="https://github.com/nattapon1123" aria-label="GitHub"><FaGithub /></a>
+          <a href="https://www.instagram.com/n.natxxpaz/" aria-label="Instagram"><FaInstagram /></a>
+          <a href="https://www.facebook.com/ponthip.sangkeaw" aria-label="Facebook"><FaFacebook /></a>
         </div>
       </div>
     </div>
